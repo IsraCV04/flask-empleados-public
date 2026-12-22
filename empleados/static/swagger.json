@@ -1,0 +1,4790 @@
+{
+    "swagger": "2.0",
+    "info": {
+      "title": "Access API",
+      "version": "1.0.0"
+    },"definitions": {
+        "Empleado": {
+          "type": "object",
+          "properties": {
+            "nombre": {
+              "type": "string"
+            },
+            "alias": {
+              "type": "string"
+            },
+            "telefono": {
+              "type": "string"
+            },
+            "correo": {
+                "type": "string"
+            },
+            "fecha_nacimiento": {
+                "type": "string"
+            },
+            "activo": {
+                "type": "boolean",
+                "default":true,
+                "description": "Estado del empleado"
+            },
+            "cargo_id": {
+                "type": "integer"
+            },
+            "fecha_ingreso_avs":{
+              "type":"string"
+            },
+            "talla_superior":{
+              "type": "string"
+            },
+            "talla_inferior":{
+              "type": "number",
+              "format": "float"
+            }
+          }
+        },
+        "Proyecto": {
+            "type": "object",
+            "properties": {
+              "nombre": {
+                "type": "string"
+              },
+              "empleado_id": {
+                "type": "integer"
+              },
+              "fecha_inicio": {
+                "type": "string"
+              },
+              "fecha_fin": {
+                "type": "string",
+                "nullable": true
+              },
+              "locacion_id": {
+                  "type": "integer"
+              },
+              "activo": {
+                  "type": "boolean"
+              }    
+            }
+        },
+        "AsignacionProyecto": {
+            "type": "object",
+            "description": "Participación de un empleado en un proyecto con un cargo y un turno concretos. Una misma persona puede tener varias entradas del mismo proyecto: distinto cargo en el mismo turno, o el mismo cargo en otro turno. La combinación proyecto_id + cargo_id + turno es la que identifica la plaza.",
+            "properties": {
+              "proyecto_id": {
+                "type": "integer"
+              },
+              "proyecto_nombre": {
+                "type": "string"
+              },
+              "cargo_id": {
+                "type": "integer"
+              },
+              "cargo": {
+                "type": "string",
+                "description": "Nombre del cargo en esta asignación, que no necesariamente es el cargo actual del empleado."
+              },
+              "turno": {
+                "type": "string",
+                "enum": ["matutino", "vespertino", "nocturno"]
+              },
+              "fecha_inicio": {
+                "type": "string",
+                "description": "Inicio del proyecto, en formato DD-MM-YYYY."
+              },
+              "fecha_fin": {
+                "type": "string",
+                "description": "Fin del proyecto (DD-MM-YYYY). Null si es abierto."
+              },
+              "fecha_ingreso": {
+                "type": "string",
+                "description": "Ingreso del empleado a esta plaza (DD-MM-YYYY). Es el más temprano de todos sus segmentos en ella."
+              },
+              "fecha_egreso": {
+                "type": "string",
+                "description": "Egreso del empleado de esta plaza (DD-MM-YYYY). Null si sigue abierta."
+              },
+              "nombre_encargado": {
+                "type": "string"
+              },
+              "nombre_locacion": {
+                "type": "string"
+              },
+              "sueldo": {
+                "type": "number",
+                "format": "float"
+              },
+              "tipo_sueldo": {
+                "type": "string",
+                "description": "diario, semanal, quincenal o mensual."
+              },
+              "id_historial": {
+                "type": "integer",
+                "description": "ID del primer registro de historial de la plaza, el que se usa para editarla."
+              },
+              "calificacion": {
+                "type": "integer"
+              },
+              "estado": {
+                "type": "string",
+                "description": "Coincide con la lista en la que viene la asignación.",
+                "enum": ["actual", "programado", "finalizado"]
+              },
+              "segmentos": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "fecha_inicio": {
+                      "type": "string"
+                    },
+                    "fecha_fin": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+        },
+        "EmpleadoRespuesta": {
+            "type": "object",
+            "description": "Empleado tal como lo devuelve la API. Incluye campos calculados que no se envían al crear ni al actualizar.",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "alias": {
+                "type": "string"
+              },
+              "telefono": {
+                "type": "string"
+              },
+              "correo": {
+                "type": "string"
+              },
+              "fecha_nacimiento": {
+                "type": "string",
+                "description": "Formato DD-MM-YYYY."
+              },
+              "edad": {
+                "type": "integer",
+                "description": "Calculada a partir de fecha_nacimiento."
+              },
+              "activo": {
+                "type": "boolean"
+              },
+              "cargo": {
+                "type": "object",
+                "description": "Cargo actual del empleado. Null si no tiene. Ojo con las llaves: son cargo_id y nombre_cargo.",
+                "properties": {
+                  "cargo_id": {
+                    "type": "integer"
+                  },
+                  "nombre_cargo": {
+                    "type": "string"
+                  }
+                }
+              },
+              "fecha_ingreso_avs": {
+                "type": "string",
+                "description": "Formato DD-MM-YYYY."
+              },
+              "talla_superior": {
+                "type": "string"
+              },
+              "talla_inferior": {
+                "type": "number",
+                "format": "float"
+              },
+              "calificacion": {
+                "type": "integer",
+                "description": "Calificación del último proyecto en el que estuvo."
+              },
+              "proyectos_actuales": {
+                "type": "array",
+                "description": "Plazas que ya empezaron y siguen vigentes.",
+                "items": {
+                  "$ref": "#/definitions/AsignacionProyecto"
+                }
+              },
+              "proyectos_programados": {
+                "type": "array",
+                "description": "Plazas cuyo ingreso todavía es a futuro.",
+                "items": {
+                  "$ref": "#/definitions/AsignacionProyecto"
+                }
+              },
+              "proyectos_asignados": {
+                "type": "array",
+                "description": "Plazas ya finalizadas.",
+                "items": {
+                  "$ref": "#/definitions/AsignacionProyecto"
+                }
+              }
+            }
+        },
+        "ProyectoRespuesta": {
+            "type": "object",
+            "description": "Proyecto tal como lo devuelve la API. Incluye conteos y vacantes que no se envían al crear ni al actualizar.",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "empleado_id": {
+                "type": "integer",
+                "description": "Encargado del proyecto."
+              },
+              "nombre_encargado": {
+                "type": "string"
+              },
+              "fecha_inicio": {
+                "type": "string",
+                "description": "Formato DD-MM-YYYY."
+              },
+              "fecha_fin": {
+                "type": "string",
+                "description": "Formato DD-MM-YYYY. Null si es abierto."
+              },
+              "locacion": {
+                "type": "integer",
+                "description": "ID de la locación. La llave se llama locacion, no locacion_id, a diferencia del body de entrada."
+              },
+              "nombre_locacion": {
+                "type": "string"
+              },
+              "activo": {
+                "type": "boolean"
+              },
+              "finalizo": {
+                "type": "boolean",
+                "description": "True si fecha_fin ya pasó."
+              },
+              "empleados_actuales": {
+                "type": "integer",
+                "description": "Personas distintas trabajando hoy. Quien cubre dos turnos cuenta una sola vez."
+              },
+              "empleados_programados": {
+                "type": "integer",
+                "description": "Personas distintas con ingreso a futuro."
+              },
+              "plazas_ocupadas": {
+                "type": "integer",
+                "description": "Plazas cubiertas hoy, contando cada combinación de empleado, cargo y turno. Es la cifra que cuadra contra la suma de cantidad de los cargos planeados."
+              },
+              "plazas_programadas": {
+                "type": "integer",
+                "description": "Igual que plazas_ocupadas, pero para los ingresos a futuro."
+              },
+              "segmentos": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "fecha_inicio": {
+                      "type": "string"
+                    },
+                    "fecha_fin": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "vacantes_pendientes": {
+                "type": "integer",
+                "description": "Cantidad de vacantes pendientes. Se omite cuando el proyecto se serializa sin vacantes."
+              },
+              "vacantes": {
+                "type": "array",
+                "description": "Vacantes pendientes, una por plaza liberada. Se omite cuando el proyecto se serializa sin vacantes.",
+                "items": {
+                  "$ref": "#/definitions/VacanteProgramada"
+                }
+              }
+            }
+        },
+        "ProyectoCargoSlot": {
+            "type": "object",
+            "description": "Cargo planeado del proyecto completo, sin turno: el cliente abre por ejemplo 5 camarógrafos y el turno de cada uno se elige después, al asignar al empleado. Hay un solo renglón por cargo en cada proyecto.",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "cargo_id": {
+                "type": "integer"
+              },
+              "cargo_nombre": {
+                "type": "string"
+              },
+              "cantidad": {
+                "type": "integer",
+                "description": "Plazas planeadas de ese cargo para todo el proyecto, sumando los tres turnos."
+              },
+              "llenos": {
+                "type": "integer",
+                "description": "Plazas ya ocupadas desde la fecha consultada en adelante, incluidos los que aún no ingresan. Se cuenta por asignación, no por persona: quien cubre dos turnos del mismo cargo ocupa dos plazas."
+              },
+              "vacantes": {
+                "type": "integer",
+                "description": "cantidad menos llenos, sin bajar de cero."
+              },
+              "ocupacion_por_turno": {
+                "type": "object",
+                "description": "Reparto de las plazas ya ocupadas entre los turnos. Es resultado de las asignaciones, no parte del plan, y sirve para ver qué turnos siguen descubiertos. Los tres turnos vienen siempre, en cero si nadie los cubre, y suman llenos.",
+                "properties": {
+                  "matutino": {
+                    "type": "integer"
+                  },
+                  "vespertino": {
+                    "type": "integer"
+                  },
+                  "nocturno": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+        },
+        "Locacion": {
+            "type": "object",
+            "properties": {
+                "nombre": {
+                "type": "string"
+              },
+                "direccion": {
+                "type": "string"
+              },
+              "latitud":{
+                "type": "number",
+                "format": "float"
+              },
+              "longitud":{
+                "type": "number",
+                "format": "float"
+              }
+            }
+        },
+        "Cargo": {
+            "type": "object",
+            "properties": {
+                "nombre": {
+                "type": "string"
+              }
+            }
+        },
+        "Usuario": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "telefono": {
+                    "type": "string"
+                },
+                "tipo": {
+                    "type": "string"
+                }
+            }
+        },
+        "Segmento": {
+            "type": "object",
+            "properties": {
+              "proyecto_id": {
+                "type": "integer"
+              },
+                "fecha_inicio": {
+                "type": "string"
+              },
+                "fecha_fin": {
+                "type": "string"
+              }
+            }
+        },
+        "Asistencia": {
+            "type": "object",
+            "properties": {
+              "proyecto_id": {
+                "type": "integer"
+              },
+              "presente": {
+                "type": "boolean"
+              },
+              "latitud":{
+                "type": "number",
+                "format": "float"
+              },
+              "longitud":{
+                "type": "number",
+                "format": "float"
+              },
+              "dispositivo_id": {
+                "type": "string"
+              }
+            }
+        },
+        "EncargadoProyecto": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "password":{
+                "type": "string"
+              },
+              "telefono":{
+                "type": "string"
+              }
+            }
+        },
+        "VacanteProgramada": {
+          "type": "object",
+          "properties": {
+              "id": {
+                  "type": "integer",
+                  "example": 1
+              },
+              "proyecto_id": {
+                  "type": "integer",
+                  "example": 5
+              },
+              "proyecto_nombre": {
+                  "type": "string",
+                  "example": "LCDLF"
+              },
+              "cargo_id": {
+                  "type": "integer",
+                  "example": 3
+              },
+              "cargo_nombre": {
+                  "type": "string",
+                  "example": "Microfonista"
+              },
+              "turno": {
+                  "type": "string",
+                  "description": "Turno donde queda el hueco. Se genera una vacante por cada plaza que libera el empleado, así que un mismo cargo puede tener vacantes separadas en distintos turnos.",
+                  "enum": ["matutino", "vespertino", "nocturno"],
+                  "example": "nocturno"
+              },
+              "segmento_id": {
+                  "type": "integer",
+                  "example": 12
+              },
+              "empleado_saliente_id": {
+                  "type": "integer",
+                  "example": 108
+              },
+              "nombre_empleado_saliente": {
+                  "type": "string",
+                  "example": "Juan Pérez"
+              },
+              "proyecto_destino_id": {
+                  "type": "integer",
+                  "example": 8
+              },
+              "nombre_proyecto_destino": {
+                  "type": "string",
+                  "example": "Shark Tank"
+              },
+              "fecha_disponible": {
+                  "type": "string",
+                  "format": "date",
+                  "example": "31-07-2026"
+              },
+              "fecha_fin_cobertura": {
+                  "type": "string",
+                  "format": "date",
+                  "example": "31-12-2026"
+              },
+              "segmentos_afectados": {
+                  "type": "array",
+                  "items": {
+                      "type": "integer"
+                  },
+                  "example": [12, 13]
+              },
+              "dias_restantes": {
+                  "type": "integer",
+                  "example": 15
+              },
+              "sueldo_referencia": {
+                  "type": "number",
+                  "format": "float",
+                  "example": 25000.50
+              },
+              "tipo_sueldo_referencia": {
+                  "type": "string",
+                  "example": "Mensual"
+              },
+              "estado": {
+                  "type": "string",
+                  "example": "pendiente"
+              },
+              "motivo": {
+                  "type": "string",
+                  "example": "recorte_por_cambio"
+              },
+              "empleado_entrante_id": {
+                  "type": "integer",
+                  "example": 215
+              },
+              "nombre_empleado_entrante": {
+                  "type": "string",
+                  "example": "María López"
+              },
+              "historial_cobertura_id": {
+                  "type": "integer",
+                  "example": 450
+              },
+              "mostrar_recordatorio": {
+                  "type": "boolean",
+                  "example": true
+              }
+          }
+        }
+      },
+      "securityDefinitions": {
+        "AdminAuth": {
+          "type": "apiKey",
+          "name": "Authorization",
+          "in": "header",
+          "description": "Enter the JWT token in format 'Bearer {token}'"
+        },
+        "EmployeeAuth": {
+          "type": "apiKey",
+          "name": "Authorization",
+          "in": "header",
+          "description": "Enter the JWT token in format 'Bearer {token}'"
+        },
+        "EncargadoAuth": {
+          "type": "apiKey",
+          "name": "Authorization",
+          "in": "header",
+          "description": "Enter the JWT token in format 'Bearer {token}'"
+        }
+      },
+      "tags": [
+        {
+            "name": "Empleado",
+            "description": "Endpoints related to employee operations"
+        },
+        {
+            "name": "Proyecto",
+            "description": "Endpoints related to project operations"
+        },
+        {
+            "name": "Locacion",
+            "description": "Endpoints related to location operations"
+        },
+        {
+            "name": "Usuario",
+            "description": "Endpoints related to user operations"
+        },
+        {
+          "name": "Cargo",
+          "description": "Endpoints related to rol operations"
+      },
+      {
+        "name": "Historial",
+        "description": "Endpoints related to historial operations"
+      },
+      {
+        "name": "Segmento",
+        "description": "Endpoints related to segmento operations"
+      },
+      {
+        "name": "Asistencia",
+        "description": "Endpoints related to asistencia operations"
+      },
+      {
+        "name": "EmpleadoExento",
+        "description": "Endpoints related to exent employees operations"
+      },
+      {
+        "name": "EncargadoProyecto",
+        "description": "Endpoints related to encargados de proyecto operations"
+      }
+      ],
+    "paths": {
+        "/empleado/{empleado_id}/foto": {
+          "post": {
+            "tags": ["Empleado"],
+            "summary": "Subir una foto de perfil para un empleado",
+            "description": "Permite subir una imagen de perfil para un empleado.",
+            "consumes": ["multipart/form-data"],
+            "parameters": [
+              {
+                "name": "empleado_id",
+                "in": "path",
+                "required": true,
+                "type": "integer",
+                "description": "ID del empleado"
+              },
+              {
+                "name": "foto",
+                "in": "formData",
+                "required": true,
+                "type": "file",
+                "description": "Archivo de imagen (JPG, PNG, JPEG)"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Imagen guardada con éxito",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string" },
+                    "filename": { "type": "string" }
+                  }
+                }
+              },
+              "400": {
+                "description": "Error en la solicitud"
+              },
+              "404": {
+                "description": "Empleado no encontrado"
+              }
+            },
+            "security": [
+              {
+                "EmployeeAuth": []
+              }
+            ]
+          },
+          "get": {
+            "tags": ["Empleado"],
+            "summary": "Obtener la foto de perfil de un empleado",
+            "description": "Devuelve la foto de perfil del empleado si existe.",
+            "produces": ["image/jpeg", "image/png", "image/jpg"],
+            "parameters": [
+              {
+                "name": "empleado_id",
+                "in": "path",
+                "required": true,
+                "type": "integer",
+                "description": "ID del empleado"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Imagen encontrada"
+              },
+              "404": {
+                "description": "Imagen no encontrada"
+              },
+              "400": {
+                "description": "Empleado no encontrado"
+              }
+            },
+            "security": [
+              {
+                "EmployeeAuth": []
+              }
+            ]
+          }
+        },
+        "/empleado/{empleado_id}/ineFrente": {
+          "post": {
+            "tags": ["Empleado"],
+            "summary": "Subir una foto de frente del INE para un empleado",
+            "description": "Permite subir una imagen de frente del INE para un empleado.",
+            "consumes": ["multipart/form-data"],
+            "parameters": [
+              {
+                "name": "empleado_id",
+                "in": "path",
+                "required": true,
+                "type": "integer",
+                "description": "ID del empleado"
+              },
+              {
+                "name": "foto",
+                "in": "formData",
+                "required": true,
+                "type": "file",
+                "description": "Archivo de imagen (JPG, PNG, JPEG)"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Imagen guardada con éxito",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string" },
+                    "filename": { "type": "string" }
+                  }
+                }
+              },
+              "400": {
+                "description": "Error en la solicitud"
+              },
+              "404": {
+                "description": "Empleado no encontrado"
+              }
+            },
+            "security": [
+              {
+                "AdminAuth": []
+              }
+            ]
+          },
+          "get": {
+            "tags": ["Empleado"],
+            "summary": "Obtener la foto de frente del INE de un empleado",
+            "description": "Devuelve la foto de frente del INE del empleado si existe.",
+            "produces": ["image/jpeg", "image/png", "image/jpg"],
+            "parameters": [
+              {
+                "name": "empleado_id",
+                "in": "path",
+                "required": true,
+                "type": "integer",
+                "description": "ID del empleado"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Imagen encontrada"
+              },
+              "404": {
+                "description": "Imagen no encontrada"
+              },
+              "400": {
+                "description": "Empleado no encontrado"
+              }
+            },
+            "security": [
+              {
+                "AdminAuth": []
+              }
+            ]
+          }
+        },
+        "/empleado/{empleado_id}/ineReverso": {
+          "post": {
+            "tags": ["Empleado"],
+            "summary": "Subir una foto del reverso del INE para un empleado",
+            "description": "Permite subir una imagen del reverso del INE para un empleado.",
+            "consumes": ["multipart/form-data"],
+            "parameters": [
+              {
+                "name": "empleado_id",
+                "in": "path",
+                "required": true,
+                "type": "integer",
+                "description": "ID del empleado"
+              },
+              {
+                "name": "foto",
+                "in": "formData",
+                "required": true,
+                "type": "file",
+                "description": "Archivo de imagen (JPG, PNG, JPEG)"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Imagen guardada con éxito",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string" },
+                    "filename": { "type": "string" }
+                  }
+                }
+              },
+              "400": {
+                "description": "Error en la solicitud"
+              },
+              "404": {
+                "description": "Empleado no encontrado"
+              }
+            },
+            "security": [
+              {
+                "AdminAuth": []
+              }
+            ]
+          },
+          "get": {
+            "tags": ["Empleado"],
+            "summary": "Obtener la foto del reverso del INE de un empleado",
+            "description": "Devuelve la foto del reverson del INE del empleado si existe.",
+            "produces": ["image/jpeg", "image/png", "image/jpg"],
+            "parameters": [
+              {
+                "name": "empleado_id",
+                "in": "path",
+                "required": true,
+                "type": "integer",
+                "description": "ID del empleado"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Imagen encontrada"
+              },
+              "404": {
+                "description": "Imagen no encontrada"
+              },
+              "400": {
+                "description": "Empleado no encontrado"
+              }
+            },
+            "security": [
+              {
+                "AdminAuth": []
+              }
+            ]
+          }
+        },
+        "/empleado/crear": {
+          "post": {
+            "tags": ["Empleado"],
+              "description": "Create an employee",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "empleado",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "$ref": "#/definitions/Empleado"
+                  }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Employee created successfully"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+          }
+        },
+        "/empleado/{id}": {
+            "get": {
+            "tags": ["Empleado"],
+              "description": "Get an employee by ID",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the empleyee to fetch",
+                  "required": true,
+                  "type": "integer"
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Employee found",
+                  "schema": {
+                    "$ref": "#/definitions/EmpleadoRespuesta"
+                  }
+                },
+                "400": {
+                  "description": "Employee not found"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            },
+            "put": {
+            "tags": ["Empleado"],
+              "description": "Update an employee by ID",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the empleyee to update",
+                  "required": true,
+                  "type": "integer"
+                },
+                {
+                    "name": "empleado",
+                    "in": "body",
+                    "description": "Updated employee object",
+                    "required": true,
+                    "schema": {
+                        "$ref": "#/definitions/Empleado"
+                    }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Employee update successful",
+                  "schema": {
+                    "$ref": "#/definitions/EmpleadoRespuesta"
+                  }
+                },
+                "404": {
+                  "description": "Employee not found"
+                },
+                "400": {
+                    "description": "Project not found or finished"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            },
+            "patch": {
+                "tags": ["Empleado"],
+                "description": "Partially update an employee by ID",
+                "consumes": [
+                  "application/json"
+                ],
+                "produces": [
+                  "application/json"
+                ],
+                "parameters": [
+                  {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "type": "integer",
+                    "description": "ID of the employee to update"
+                  },
+                  {
+                    "name": "empleado",
+                    "in": "body",
+                    "description": "Partially updated employee object",
+                    "required": true,
+                    "schema": {
+                      "$ref": "#/definitions/Empleado"
+                    }
+                  }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Employee partially updated successfully",
+                      "schema": {
+                        "$ref": "#/definitions/EmpleadoRespuesta"
+                      }
+                    },
+                    "400": {
+                      "description": "Project not found or finished"
+                    },
+                    "404": {
+                      "description": "Employee not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "delete":{
+                "tags": ["Empleado"],
+                "description": "Delete an employee by ID",
+                "produces": [
+                "application/json"
+                ],
+                "parameters": [
+                {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "type": "integer",
+                    "description": "ID of the employee to delete"
+                }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Employee deleted successfully"
+                    },
+                    "404": {
+                        "description": "Employee not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/empleado/getEmpleadosByIdProyecto/{id}":{
+            "get":{
+                "tags": ["Empleado"],
+                "description": "Get an employee by ID Proyect",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the project to fetch",
+                  "required": true,
+                  "type": "integer"
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Project found",
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "empleados": {
+                        "type": "array",
+                        "description": "Personas distintas con historial en el proyecto. Quien ocupa varias plazas aparece una sola vez; sus cargos y turnos vienen en proyectos_actuales.",
+                        "items": {
+                          "$ref": "#/definitions/EmpleadoRespuesta"
+                        }
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Project not found"
+                },
+                "400": {
+                    "description": "No employee in this project"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado/getActiveEmpleadosByIdProyecto/{id}":{
+            "get":{
+                "tags": ["Empleado"],
+                "description": "Get an employee by ID Proyect",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the project to fetch",
+                  "required": true,
+                  "type": "integer"
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Project found",
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "empleados": {
+                        "type": "array",
+                        "description": "Personas trabajando hoy en el proyecto. Quien ocupa varias plazas aparece una sola vez; sus cargos y turnos vienen en proyectos_actuales.",
+                        "items": {
+                          "$ref": "#/definitions/EmpleadoRespuesta"
+                        }
+                      },
+                      "empleados_programados": {
+                        "type": "array",
+                        "description": "Personas con ingreso a futuro que todavía no empiezan.",
+                        "items": {
+                          "$ref": "#/definitions/EmpleadoRespuesta"
+                        }
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Project not found"
+                },
+                "400": {
+                    "description": "Proyecto no encontrado o ya finalizado"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado/addEmpleadosToProyecto/{id}": {
+            "patch": {
+            "tags": ["Empleado"],
+              "description": "Add employees to project",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the project to add employees to",
+                  "required": true,
+                  "type": "integer"
+                },
+                {
+                    "name": "empleado_id and cargo_id",
+                    "in": "body",
+                    "description": "ID of the employees to add",
+                    "required": true,
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "empleado_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer"
+                              }
+                            },
+                            "cargo_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer"
+                              }
+                            },
+                            "cambios": {
+                              "type": "array",
+                              "description": "Uno por empleado. 1 mueve al empleado a este proyecto y cierra las plazas que tenía en otros, generando su vacante; 0 lo agrega y lo deja también en los anteriores. Se acepta como número o como texto. No se puede mover a quien es encargado de otro proyecto: primero hay que cambiar el encargado de ese proyecto.",
+                              "items": {
+                                "type": "integer",
+                                "enum": [0, 1]
+                              }
+                            },
+                            "sueldos": {
+                              "type": "array",
+                              "items": {
+                                "type": "number",
+                                "format": "float"
+                              }
+                            },
+                            "segmento_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "items":{
+                                  "type":"integer"
+                                }
+                              }
+                            },
+                            "tipo_sueldos": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "turnos": {
+                              "type": "array",
+                              "description": "Turno de cada asignación, en el mismo orden que empleado_ids. Si se omite, todas quedan en matutino. Un mismo empleado puede repetirse en el proyecto con distinto cargo en el mismo turno, o con el mismo cargo en otro turno.",
+                              "items": {
+                                "type": "string",
+                                "enum": ["matutino", "vespertino", "nocturno"]
+                              }
+                            }
+                        }
+                    }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Employees added successfully"
+                },
+                "400": {
+                  "description": "Invalid request data, turno inválido, listas de distinta longitud, o el empleado ya ocupa esa plaza (mismo cargo y turno) o ya cubre ese turno en otro proyecto"
+                },
+                "404": {
+                    "description": "Project not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/empleado/getAvailableEmployees": {
+            "get": {
+                "tags": ["Empleado"],
+                "description": "Get all available employees",
+                "produces": [
+                    "application/json"
+                ],
+              "responses": {
+                "200": {
+                  "description": "Employees found"
+                },
+                "400": {
+                    "description": "No employee available"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado/getActiveEmpleados": {
+            "get": {
+                "tags": ["Empleado"],
+                "description": "Get all active employees",
+                "produces": [
+                    "application/json"
+                ],
+              "responses": {
+                "200": {
+                  "description": "Employees found"
+                },
+                "400": {
+                    "description": "No employee active"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado/getActiveEmpleadosNotInAProject/{id}": {
+            "post": {
+                "tags": ["Empleado"],
+                "description": "Get all active employees not in the same project",
+                "produces": [
+                    "application/json"
+                ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the project",
+                  "required": true,
+                  "type": "integer"
+                },
+                {
+                  "name": "cargo_id",
+                  "in": "body",
+                  "description": "Plaza para la que se buscan candidatos",
+                  "required": true,
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "cargo_id": {
+                        "type": "integer"
+                      },
+                      "turno": {
+                        "type": "string",
+                        "description": "Al enviarlo, sólo se excluyen los empleados que ya ocupan esa plaza (ese cargo en ese turno). Quien esté en el proyecto en otro turno sigue siendo candidato.",
+                        "enum": ["matutino", "vespertino", "nocturno"]
+                      }
+                    }
+                  }
+                }
+              ], 
+              "responses": {
+                "200": {
+                  "description": "Employees found"
+                },
+                "400": {
+                    "description": "All active employees are asigned to the project, o turno inválido"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado/getCargos/{id}": {
+            "get": {
+                "tags": ["Empleado"],
+                "description": "Get employee rols",
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                  {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the employee",
+                    "required": true,
+                    "type": "integer"
+                  }
+                ],
+              "responses": {
+                "200": {
+                  "description": "Employees found"
+                },
+                "400": {
+                    "description": "Employee not found"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado/setCalification": {
+          "post": {
+          "tags": ["Empleado"],
+            "description": "Set calification of a project",
+            "consumes": [
+              "application/json"
+            ],
+            "produces": [
+              "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "empleado",
+                "in": "body",
+                "description": "JSON data for the api",
+                "required": true,
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleado_id": {
+                      "type": "integer"
+                    },
+                    "proyecto_id": {
+                      "type": "integer"
+                    },
+                    "calificacion": {
+                      "type": "number",
+                      "format": "float"
+                    },
+                    "cargo_id": {
+                      "type": "integer",
+                      "description": "Opcional. Acota la calificación a una sola plaza cuando el empleado tiene varias asignaciones en el proyecto. Si se omite, aplica a todas."
+                    },
+                    "turno": {
+                      "type": "string",
+                      "description": "Opcional, se usa junto con cargo_id. Si se omite, aplica a todos los turnos.",
+                      "enum": ["matutino", "vespertino", "nocturno"]
+                    }
+                  }
+                }
+              }
+            ],
+            "responses": {
+              "201": {
+                "description": "Calification set successfully"
+              },
+              "400": {
+                "description": "Invalid request data"
+              }
+            },
+            "security": [
+              {
+              "AdminAuth": []
+              }
+          ]
+          }
+        },
+        "/empleado/setCalificationManual": {
+          "post": {
+          "tags": ["Empleado"],
+            "description": "Change calification of an employee",
+            "consumes": [
+              "application/json"
+            ],
+            "produces": [
+              "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "empleado",
+                "in": "body",
+                "description": "JSON data for the api",
+                "required": true,
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleado_id": {
+                      "type": "integer"
+                    },
+                    "calificacion": {
+                      "type": "number",
+                      "format": "float"
+                    }
+                  }
+                }
+              }
+            ],
+            "responses": {
+              "201": {
+                "description": "Calification changed successfully"
+              },
+              "400": {
+                "description": "Invalid request data"
+              }
+            },
+            "security": [
+              {
+              "AdminAuth": []
+              }
+          ]
+          }
+        },
+        "/empleado/setSalary": {
+          "post": {
+          "tags": ["Empleado"],
+            "description": "Set salary of a project",
+            "consumes": [
+              "application/json"
+            ],
+            "produces": [
+              "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "empleado",
+                "in": "body",
+                "description": "JSON data for the api",
+                "required": true,
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleado_id": {
+                      "type": "integer"
+                    },
+                    "proyecto_id": {
+                      "type": "integer"
+                    },
+                    "sueldo": {
+                      "type": "number",
+                      "format": "float"
+                    },
+                    "cargo_id": {
+                      "type": "integer",
+                      "description": "Opcional. Acota el sueldo a una sola plaza; útil porque el pago suele variar entre turnos. Si se omite, aplica a todas las asignaciones del empleado en el proyecto."
+                    },
+                    "turno": {
+                      "type": "string",
+                      "description": "Opcional, se usa junto con cargo_id. Si se omite, aplica a todos los turnos.",
+                      "enum": ["matutino", "vespertino", "nocturno"]
+                    }
+                  }
+                }
+              }
+            ],
+            "responses": {
+              "201": {
+                "description": "Salary set successfully"
+              },
+              "400": {
+                "description": "Invalid request data"
+              }
+            },
+            "security": [
+              {
+              "AdminAuth": []
+              }
+          ]
+          }
+        },
+        "/empleado/eliminarEmpleadoDeUnProyecto": {
+          "post": {
+          "tags": ["Empleado"],
+            "description": "Delete employee of a project",
+            "consumes": [
+              "application/json"
+            ],
+            "produces": [
+              "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "empleado",
+                "in": "body",
+                "description": "JSON data for the api",
+                "required": true,
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleado_id": {
+                      "type": "integer"
+                    },
+                    "proyecto_id": {
+                      "type": "integer"
+                    },
+                    "cargo_id": {
+                      "type": "integer",
+                      "description": "Opcional. Elimina sólo esa plaza cuando el empleado tiene varias asignaciones en el proyecto. Si se omite, se elimina toda su participación."
+                    },
+                    "turno": {
+                      "type": "string",
+                      "description": "Opcional, se usa junto con cargo_id. Si se omite, se eliminan todos los turnos.",
+                      "enum": ["matutino", "vespertino", "nocturno"]
+                    }
+                  }
+                }
+              }
+            ],
+            "responses": {
+              "201": {
+                "description": "Employee elimated successfully"
+              },
+              "400": {
+                "description": "Invalid request data"
+              }
+            },
+            "security": [
+              {
+              "AdminAuth": []
+              }
+          ]
+          }
+        },
+        "/empleado/bajaEmpleadoDeUnProyecto": {
+          "post": {
+          "tags": ["Empleado"],
+            "description": "Dismiss an employee of a project",
+            "consumes": [
+              "application/json"
+            ],
+            "produces": [
+              "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "empleado",
+                "in": "body",
+                "description": "JSON data for the api",
+                "required": true,
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleado_id": {
+                      "type": "integer"
+                    },
+                    "proyecto_id": {
+                      "type": "integer"
+                    },
+                    "cargo_id": {
+                      "type": "integer",
+                      "description": "Opcional. Da de baja sólo esa plaza cuando el empleado tiene varias asignaciones en el proyecto. Si se omite, se dan de baja todas."
+                    },
+                    "turno": {
+                      "type": "string",
+                      "description": "Opcional, se usa junto con cargo_id. Si se omite, se dan de baja todos los turnos.",
+                      "enum": ["matutino", "vespertino", "nocturno"]
+                    }
+                  }
+                }
+              }
+            ],
+            "responses": {
+              "201": {
+                "description": "Employee dismissed successfully"
+              },
+              "400": {
+                "description": "Invalid request data"
+              }
+            },
+            "security": [
+              {
+              "AdminAuth": []
+              }
+          ]
+          }
+        },
+        "/empleado/egresoEmpleadoDeUnProyecto": {
+          "post": {
+          "tags": ["Empleado"],
+            "description": "Cierra la participación activa de un empleado en un proyecto (fecha_egreso = ahora) sin borrar el historial",
+            "consumes": [
+              "application/json"
+            ],
+            "produces": [
+              "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "empleado",
+                "in": "body",
+                "description": "JSON data for the api",
+                "required": true,
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleado_id": {
+                      "type": "integer"
+                    },
+                    "proyecto_id": {
+                      "type": "integer"
+                    },
+                    "cargo_id": {
+                      "type": "integer",
+                      "description": "Opcional. Registra el egreso sólo de esa plaza cuando el empleado tiene varias asignaciones en el proyecto. Si se omite, egresa de todas."
+                    },
+                    "turno": {
+                      "type": "string",
+                      "description": "Opcional, se usa junto con cargo_id. Si se omite, egresa de todos los turnos.",
+                      "enum": ["matutino", "vespertino", "nocturno"]
+                    }
+                  }
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Egreso registrado en el proyecto, incluye historiales_actualizados"
+              },
+              "400": {
+                "description": "Proyecto no encontrado o ya finalizado, o turno inválido"
+              },
+              "404": {
+                "description": "No hay historiales activos de ese empleado en ese proyecto, o es encargado de proyecto"
+              }
+            },
+            "security": [
+              {
+              "AdminAuth": []
+              }
+          ]
+          }
+        },
+        "/empleado/getAllEmpleados": {
+            "get": {
+                "tags": ["Empleado"],
+                "description": "Get all employees ordered by name",
+                "produces": [
+                    "application/json"
+                ],
+              "responses": {
+                "200": {
+                  "description": "Employees found"
+                },
+                "400": {
+                    "description": "No employee"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado/encargadoProyecto": {
+            "post": {
+                "tags": ["Empleado"],
+                "description": "Get project manager",
+                "produces": [
+                    "application/json"
+                ],
+              "parameters": [
+                {
+                  "name": "empleado",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "empleado_id": {
+                        "type": "integer"
+                      },
+                      "fecha_inicio": {
+                        "type": "string"
+                      },
+                      "fecha_fin": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+                ],
+              "responses": {
+                "200": {
+                  "description": "OK"
+                },
+                "400": {
+                    "description": "BAD"
+                  },
+                "404": {
+                    "description": "Employee not found"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado/login": {
+            "post": {
+                "tags": ["Empleado"],
+                "summary": "Log in an employee",
+                "description": "Logs in an employee with id and password",
+                "consumes": ["application/json"],
+                "produces": ["application/json"],
+                "parameters": [
+                  {
+                    "name": "credentials",
+                    "in": "body",
+                    "description": "JSON data for logging in",
+                    "required": true,
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        },
+                        "contraseña": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "contraseña"]
+                    }
+                  }
+                ],
+                "responses": {
+                  "200": {
+                    "description": "Successfully Log-in"
+                  },
+                  "404": {
+                    "description": "Bad data"
+                  }
+                }
+            }
+        },
+        "/empleado/register": {
+            "post": {
+                "tags": ["Empleado"],
+                "summary": "Employee register",
+                "description": "Register of an employee with id and password",
+                "consumes": ["application/json"],
+                "produces": ["application/json"],
+                "parameters": [
+                  {
+                    "name": "credentials",
+                    "in": "body",
+                    "description": "JSON data for logging in",
+                    "required": true,
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "contraseña": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "contraseña", "email"]
+                    }
+                  }
+                ],
+                "responses": {
+                  "200": {
+                    "description": "Successfully register"
+                  },
+                  "404": {
+                    "description": "Bad data"
+                  }
+                }
+            }
+        },
+        "/empleado/recuperar_contrasena": {
+            "post": {
+                "tags": ["Empleado"],
+                "description": "Recover password of the employee",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "email",
+                    "in": "body",
+                    "description": "Employee email",
+                    "required": true,
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "correo": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Token sent successfully"
+                    },
+                    "404": {
+                    "description": "Employee email not found"
+                    },
+                    "400": {
+                    "description": "Invalid data"
+                    }
+                }
+            }
+        },
+        "/empleado/restablecer_contrasena/{token}": {
+            "post": {
+                "tags": ["Empleado"],
+                "description": "Validate a token to reset password",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "token",
+                    "in": "path",
+                    "description": "Token sended to employee email",
+                    "required": true,
+                    "type": "string"
+                    },
+                    {
+                      "name": "New password",
+                      "in": "body",
+                      "description": "New password",
+                      "required": true,
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "nueva_contraseña": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                      }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Password updated successfully"
+                    },
+                    "404": {
+                    "description": "Employee not found"
+                    },
+                    "400": {
+                    "description": "Token expired or invalid"
+                    }
+                }
+            }
+        },
+        "/empleado/getTotalSalary":{
+            "post":{
+                "tags": ["Empleado"],
+                "description": "Get total salary of an employee",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                {
+                  "name": "empleado",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "empleado_id": {
+                        "type": "integer"
+                      },
+                      "fecha_inicio": {
+                        "type": "string"
+                      },
+                      "fecha_fin": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employee found"
+                    },
+                    "400": {
+                        "description": "No employee found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/empleado/getActiveEmpleadosInActiveProyectos": {
+            "get": {
+                "tags": ["Empleado"],
+                "description": "Get all active employees in active projects",
+                "produces": [
+                    "application/json"
+                ],
+              "responses": {
+                "200": {
+                  "description": "Employees found"
+                },
+                "400": {
+                    "description": "No employee"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado/{id}/repartirEnSegmentos": {
+          "post": {
+            "tags": [
+              "Empleado"
+            ],
+            "description": "Distributes employees currently assigned to the whole project across its segments. Splits each full-project Historial record into one record per segment, clamped to the employee's own entry and exit dates. Only affects records with segmento_id NULL, so it is safe to call more than once.",
+            "consumes": [
+              "application/json"
+            ],
+            "produces": [
+              "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "in": "path",
+                "description": "ID of the project whose employees will be distributed",
+                "required": true,
+                "type": "integer"
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Employees distributed across segments",
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "12 empleados repartidos en 3 segmentos"
+                    },
+                    "empleados_afectados": {
+                      "type": "integer",
+                      "example": 12
+                    },
+                    "sin_segmento_compatible": {
+                      "type": "array",
+                      "description": "Employees whose dates do not overlap any segment. Their records are left untouched.",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "proyecto": {
+                      "$ref": "#/definitions/Proyecto"
+                    }
+                  }
+                }
+              },
+              "400": {
+                "description": "The project has no segments"
+              },
+              "404": {
+                "description": "Project not found"
+              },
+              "500": {
+                "description": "Internal error while distributing"
+              }
+            },
+            "security": [
+              {
+                "AdminAuth": []
+              }
+            ]
+          }
+        },
+        "/locacion/crear": {
+            "post": {
+            "tags": ["Locacion"],
+              "description": "Create a location",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "locacion",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "$ref": "#/definitions/Locacion"
+                  }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Location created successfully"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/locacion/{id}": {
+            "get": {
+                "tags": ["Locacion"],
+                    "description": "Get a location by ID",
+                    "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the location to fetch",
+                    "required": true,
+                    "type": "integer",
+                    "schema": {
+                        "$ref": "#/definitions/Locacion"
+                    }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Location found"
+                    },
+                    "404": {
+                    "description": "Location not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": ["Locacion"],
+                "description": "Partially update a location by ID",
+                "consumes": [
+                  "application/json"
+                ],
+                "produces": [
+                  "application/json"
+                ],
+                "parameters": [
+                  {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "type": "integer",
+                    "description": "ID of the location to update"
+                  },
+                  {
+                    "name": "locacion",
+                    "in": "body",
+                    "description": "Partially updated location object",
+                    "required": true,
+                    "schema": {
+                      "$ref": "#/definitions/Locacion"
+                    }
+                  }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Location partially updated successfully",
+                      "schema": {
+                        "$ref": "#/definitions/Locacion"
+                      }
+                    },
+                    "404": {
+                      "description": "Location not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": ["Locacion"],
+                "description": "Update a location by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                      "name": "id",
+                      "in": "path",
+                      "description": "ID of the location to update",
+                      "required": true,
+                      "type": "integer"
+                    },
+                    {
+                        "name": "empleado",
+                        "in": "body",
+                        "description": "Updated location object",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/Locacion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Location update successful",
+                      "schema": {
+                        "$ref": "#/definitions/Locacion"
+                      }
+                    },
+                    "404": {
+                      "description": "Location not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "delete":{
+                "tags": ["Locacion"],
+                "description": "Delete a location by ID",
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "type": "integer",
+                        "description": "ID of the location to delete"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Location deleted successfully"
+                    },
+                    "404": {
+                        "description": "Location not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/locacion/getAllLocations": {
+            "get": {
+                "tags": ["Locacion"],
+                "description": "Get all locations",
+                "produces": [
+                    "application/json"
+                ],
+              "responses": {
+                "200": {
+                  "description": "Locations found"
+                },
+                "400": {
+                    "description": "No location"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/proyecto/crear": {
+            "post": {
+            "tags": ["Proyecto"],
+            "description": "Create a project",
+            "consumes": [
+                "application/json"
+            ],
+            "produces": [
+                "application/json"
+            ],
+            "parameters": [
+                {
+                  "name": "proyecto",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "nombre": {
+                        "type": "string"
+                      },
+                      "empleado_id": {
+                        "type": "integer"
+                      },
+                      "fecha_inicio": {
+                        "type": "string"
+                      },
+                      "fecha_fin": {
+                        "type": "string"
+                      },
+                      "locacion_id": {
+                        "type": "integer"
+                      },
+                      "activo": {
+                        "type": "boolean"
+                      },
+                      "sueldo_encargado": {
+                        "type": "number",
+                        "format": "float"
+                      },
+                      "tipo_sueldo": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+            ],
+            "responses": {
+                "201": {
+                  "description": "Project created successfully"
+                },
+                "400": {
+                  "description": "The location doesn't exist"
+                },
+                "500": {
+                    "description": "Invalid date"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/proyecto/{id}": {
+            "get": {
+                "tags": ["Proyecto"],
+                "description": "Get a project by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the project to fetch",
+                    "required": true,
+                    "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Project found",
+                        "schema": {
+                            "$ref": "#/definitions/ProyectoRespuesta"
+                        }
+                    },
+                    "404": {
+                        "description": "Project not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": ["Proyecto"],
+                "description": "Update a project by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                      "name": "id",
+                      "in": "path",
+                      "description": "ID of the project to update",
+                      "required": true,
+                      "type": "integer"
+                    },
+                    {
+                        "name": "proyecto",
+                        "in": "body",
+                        "description": "Updated project object",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/Proyecto"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Project update successful",
+                      "schema": {
+                        "$ref": "#/definitions/ProyectoRespuesta"
+                      }
+                    },
+                    "404": {
+                      "description": "Project not found"
+                    },
+                    "500": {
+                        "description": "Invalid date"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": ["Proyecto"],
+                "description": "Partially update a project by ID",
+                "consumes": [
+                  "application/json"
+                ],
+                "produces": [
+                  "application/json"
+                ],
+                "parameters": [
+                  {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "type": "integer",
+                    "description": "ID of the project to update"
+                  },
+                  {
+                    "name": "proyecto",
+                    "in": "body",
+                    "description": "Partially updated project object",
+                    "required": true,
+                    "schema": {
+                      "$ref": "#/definitions/Proyecto"
+                    }
+                  }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Project partially updated successfully",
+                      "schema": {
+                        "$ref": "#/definitions/ProyectoRespuesta"
+                      }
+                    },
+                    "404": {
+                      "description": "Project not found"
+                    },
+                    "500": {
+                        "description": "Invalid date"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "delete":{
+                "tags": ["Proyecto"],
+                "description": "Delete a project by ID",
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "type": "integer",
+                        "description": "ID of the project to delete"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Project deleted successfully"
+                    },
+                    "404": {
+                        "description": "Project not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/proyecto/{id}/impactoEliminacion": {
+          "get": {
+                "tags": ["Proyecto"],
+                "description": "Get a project by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the project to fetch",
+                    "required": true,
+                    "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Conteo de registros que se borrarían junto con el proyecto",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "proyecto_id": {
+                                    "type": "integer"
+                                },
+                                "nombre": {
+                                    "type": "string"
+                                },
+                                "registros_historial": {
+                                    "type": "integer",
+                                    "description": "Filas de historial. Es mayor que empleados_distintos_historial porque hay una fila por segmento y por plaza."
+                                },
+                                "empleados_distintos_historial": {
+                                    "type": "integer"
+                                },
+                                "segmentos": {
+                                    "type": "integer"
+                                },
+                                "asistencias": {
+                                    "type": "integer"
+                                },
+                                "empleados_exentos": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Project not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+          }
+        },
+        "/proyecto/getProyectosByIdEmpleado/{id}":{
+            "get":{
+                "tags": ["Proyecto"],
+                "description": "Get a project by ID Employee",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID of the employee to fetch",
+                        "required": true,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employee found",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "proyectos": {
+                                    "type": "array",
+                                    "description": "Corresponde a proyectos_asignados del empleado, es decir sólo las plazas ya finalizadas. El mismo proyecto puede repetirse si estuvo en él con distinto cargo o turno.",
+                                    "items": {
+                                        "$ref": "#/definitions/AsignacionProyecto"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Employee not found"
+                    },
+                    "400": {
+                        "description": "No project with this employee"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/proyecto/getProyectosActivos":{
+            "get":{
+                "tags": ["Proyecto"],
+                "description": "Get active projects",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Projects found"
+                    },
+                    "400": {
+                        "description": "No active project"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/proyecto/getAllProjects":{
+            "get":{
+                "tags": ["Proyecto"],
+                "description": "Get all projects",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Projects found"
+                    },
+                    "400": {
+                        "description": "No project found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/proyecto/getProjectCost/{id}":{
+            "get":{
+                "tags": ["Proyecto"],
+                "description": "Get project cost",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID of the project to fetch",
+                        "required": true,
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Projects found",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "costo_total": {
+                                    "type": "number",
+                                    "format": "float",
+                                    "description": "Suma del sueldo de cada registro de historial prorrateado por día. Quien ocupa dos plazas suma las dos."
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "No project found"
+                    },
+                    "404": {
+                        "description": "Proyecto no encontrado, o hay registros sin sueldo o sin tipo de sueldo"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/proyecto/{id}/cargosPlaneados":{
+          "get":{
+                "tags": ["Proyecto"],
+                "description": "Get planned positions of a project by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                  {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the project to fetch",
+                    "required": true,
+                    "type": "integer"
+                  },
+                  {
+                    "name": "fecha",
+                    "in": "query",
+                    "description": "Filter planned positions by date (DD-MM-YYYY). If not provided, all planned positions from the current date will be returned.",
+                    "required": false,
+                    "type": "string"
+                  }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Planned positions retrieved successfully",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "proyecto_id": {
+                                    "type": "integer",
+                                    "example": 5
+                                },
+                                "fecha": {
+                                    "type": "string",
+                                    "example": "31-07-2026"
+                                },
+                                "cargos_planeados": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/ProyectoCargoSlot"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid date format. Expected DD-MM-YYYY"
+                    },
+                    "404": {
+                        "description": "Project not found"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+          },
+          "post": {
+            "tags": ["Proyecto"],
+            "description": "Create a planned position",
+            "consumes": [
+                "application/json"
+            ],
+            "produces": [
+                "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "in": "path",
+                "description": "ID of the project to fetch",
+                "required": true,
+                "type": "integer"
+              },
+              {
+                "name": "ProyectoCargoSlot",
+                "in": "body",
+                "description": "JSON data for the api",
+                "required": true,
+                "schema": {
+                  "type": "object",
+                  "required": ["cargo_id", "cantidad"],
+                  "properties": {
+                    "cargo_id": {
+                      "type": "integer"
+                    },
+                    "cantidad": {
+                      "type": "integer",
+                      "description": "Plazas de ese cargo para todo el proyecto, sumando turnos. No se manda turno: cada empleado elige el suyo al ser asignado.",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            ],
+            "responses": {
+                "201": {
+                  "description": "Cargo planeado creado",
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "message": {
+                        "type": "string"
+                      },
+                      "cargo_planeado": {
+                        "$ref": "#/definitions/ProyectoCargoSlot"
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Faltan cargo_id o cantidad, cantidad inválida, o es el cargo Encargado de proyecto"
+                },
+                "404": {
+                  "description": "Proyecto o cargo no encontrado"
+                },
+                "409": {
+                    "description": "CargoYaPlaneado: ese cargo ya está planeado en el proyecto. Para abrir más plazas, súbele la cantidad al slot que ya existe."
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+          }
+        },
+        "/proyecto/{id}/cargosPlaneados/{slot_id}":{
+          "put": {
+                "tags": ["Proyecto"],
+                "description": "Update a planned position by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                      "name": "id",
+                      "in": "path",
+                      "description": "ID of the project to update",
+                      "required": true,
+                      "type": "integer"
+                    },
+                    {
+                      "name": "slot_id",
+                      "in": "path",
+                      "description": "ID of the planned position to update",
+                      "required": true,
+                      "type": "integer"
+                    },
+                    {
+                      "name": "ProyectoCargoSlot",
+                      "in": "body",
+                      "description": "Updated planned position object",
+                      "required": true,
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "cargo_id": {
+                            "type": "integer",
+                            "description": "Sólo se puede cambiar mientras el slot no tenga plazas ocupadas."
+                          },
+                          "cantidad": {
+                            "type": "integer",
+                            "description": "Plazas de ese cargo para todo el proyecto. No puede quedar por debajo de las plazas ya ocupadas."
+                          }
+                        }
+                      }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Planned position update successful",
+                      "schema": {
+                        "$ref": "#/definitions/ProyectoCargoSlot"
+                      }
+                    },
+                    "400": {
+                      "description": "Cantidad o cargo inválidos, no se puede planear Encargado de proyecto, o la cantidad es menor a las plazas ya ocupadas"
+                    },
+                    "404": {
+                      "description": "Slot or position not found"
+                    },
+                    "409": {
+                      "description": "CargoYaPlaneado (ese cargo ya está planeado en el proyecto) o CupoOcupado (se intentó mover el cargo de un slot con plazas ocupadas)"
+                    },
+                    "500": {
+                        "description": "Internal Server error"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+          },
+          "patch": {
+                "tags": ["Proyecto"],
+                "description": "Partially update a planned position by ID",
+                "consumes": [
+                  "application/json"
+                ],
+                "produces": [
+                  "application/json"
+                ],
+                "parameters": [
+                  {
+                      "name": "id",
+                      "in": "path",
+                      "description": "ID of the project to update",
+                      "required": true,
+                      "type": "integer"
+                    },
+                    {
+                      "name": "slot_id",
+                      "in": "path",
+                      "description": "ID of the planned position to update",
+                      "required": true,
+                      "type": "integer"
+                    },
+                    {
+                      "name": "ProyectoCargoSlot",
+                      "in": "body",
+                      "description": "Updated planned position object",
+                      "required": true,
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "cargo_id": {
+                            "type": "integer",
+                            "description": "Sólo se puede cambiar mientras el slot no tenga plazas ocupadas."
+                          },
+                          "cantidad": {
+                            "type": "integer",
+                            "description": "Plazas de ese cargo para todo el proyecto. No puede quedar por debajo de las plazas ya ocupadas."
+                          }
+                        }
+                      }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Planned position update successful",
+                      "schema": {
+                        "$ref": "#/definitions/ProyectoCargoSlot"
+                      }
+                    },
+                    "400": {
+                      "description": "Cantidad o cargo inválidos, no se puede planear Encargado de proyecto, o la cantidad es menor a las plazas ya ocupadas"
+                    },
+                    "404": {
+                      "description": "Slot or position not found"
+                    },
+                    "409": {
+                      "description": "CargoYaPlaneado (ese cargo ya está planeado en el proyecto) o CupoOcupado (se intentó mover el cargo de un slot con plazas ocupadas)"
+                    },
+                    "500": {
+                        "description": "Internal Server error"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+          },
+          "delete":{
+                "tags": ["Proyecto"],
+                "description": "Delete a planned position by ID",
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                  {
+                      "name": "id",
+                      "in": "path",
+                      "description": "ID of the project to delete",
+                      "required": true,
+                      "type": "integer"
+                    },
+                    {
+                      "name": "slot_id",
+                      "in": "path",
+                      "description": "ID of the planned position to delete",
+                      "required": true,
+                      "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Planned position deleted successfully"
+                    },
+                    "404": {
+                        "description": "Slot not found"
+                    },
+                    "409": {
+                        "description": "Slot occcupied by an employee. Cannot delete"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/proyecto/{id}/vacantes":{
+          "get":{
+                "tags": ["Proyecto"],
+                "description": "Get vacants of a project by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                  {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the project to fetch",
+                    "required": true,
+                    "type": "integer"
+                  },
+                  {
+                    "name": "estado",
+                    "in": "query",
+                    "description": "Filter vacants by state",
+                    "required": false,
+                    "type": "string",
+                    "enum": ["pendiente", "cubierta", "descartada", "todas"],
+                    "default": "pendiente"
+                  }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "vacants retrieved successfully",
+                      "schema": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/VacanteProgramada"
+                        }
+                      }
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+          }
+        },
+        "/proyecto/vacantesPendientes":{
+          "get":{
+                "tags": ["Proyecto"],
+                "description": "Get vacants of a project by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                      "description": "vacants retrieved successfully",
+                      "schema": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/VacanteProgramada"
+                        }
+                      }
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+          }
+        },
+        "/proyecto/vacantes/{vacante_id}/descartar":{
+          "patch": {
+                "tags": ["Proyecto"],
+                "description": "Update a vacant status to discarded by ID",
+                "consumes": [
+                  "application/json"
+                ],
+                "produces": [
+                  "application/json"
+                ],
+                "parameters": [
+                  {
+                      "name": "vacante_id",
+                      "in": "path",
+                      "description": "ID of the vacant to update status",
+                      "required": true,
+                      "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Vacant position update successful",
+                      "schema": {
+                        "$ref": "#/definitions/VacanteProgramada"
+                      }
+                    },
+                    "400": {
+                      "description": "Vacant already discarded"
+                    },
+                    "404": {
+                      "description": "Vacant not found"
+                    },
+                    "500": {
+                        "description": "Internal Server error"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+          }
+        },
+        "/proyecto/vacantes/{vacante_id}/cubrir":{
+          "post": {
+            "tags": ["Proyecto"],
+            "description": "Asigna un empleado a una vacante pendiente. La cobertura empieza en la fecha en que quedó libre la vacante o hoy, la que sea mayor: no se dan de alta plazas con fecha retroactiva.",
+            "consumes": [
+                "application/json"
+            ],
+            "produces": [
+                "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "vacante_id",
+                "in": "path",
+                "description": "ID of the vacant to fetch",
+                "required": true,
+                "type": "integer"
+              },
+              {
+                "name": "VacanteProgramada",
+                "in": "body",
+                "description": "JSON data for the api",
+                "required": true,
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleado_id": {
+                      "type": "integer"
+                    },
+                    "cargo_id": {
+                      "type": "integer",
+                      "required": false
+                    },
+                    "sueldo": {
+                      "type": "number",
+                      "format": "float",
+                      "required": false
+                    },
+                    "tipo_sueldo": {
+                      "type": "string",
+                      "required": false
+                    },
+                    "cambio": {
+                      "type": "integer",
+                      "description": "1 mueve al empleado a esta vacante y cierra las plazas que tenía en otros proyectos, generando ahí sus propias vacantes; 0 lo deja también en los anteriores, por lo que se rechaza si ya cubre ese turno en otro proyecto. Se acepta como número o como texto. No se puede mover a quien es encargado de otro proyecto: primero hay que cambiar el encargado de ese proyecto.",
+                      "enum": [0, 1],
+                      "required": false
+                    },
+                    "turno": {
+                      "type": "string",
+                      "description": "Opcional. Si se omite, se cubre en el turno de la vacante. Sólo estorba lo que ocupe la misma plaza: el empleado puede estar ya en el proyecto con otro cargo o en otro turno.",
+                      "enum": ["matutino", "vespertino", "nocturno"],
+                      "required": false
+                    }
+                  }
+                }
+              }
+            ],
+            "responses": {
+                "200": {
+                      "description": "Vacant position update successful",
+                      "schema": {
+                        "$ref": "#/definitions/VacanteProgramada"
+                      }
+                    },
+                "400": {
+                  "description": "Turno inválido, vacante ya cubierta o descartada, empleado inactivo, o el empleado ya ocupa esa plaza (mismo cargo y turno) o ya cubre ese turno en otro proyecto"
+                },
+                "500": {
+                    "description": "Internal server error"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+          }
+        },
+        "/usuario/login": {
+            "post": {
+                "tags": ["Usuario"],
+                "summary": "Log in a user",
+                "description": "Logs in a user with email and password and returns a JWT token.",
+                "consumes": ["application/json"],
+                "produces": ["application/json"],
+                "parameters": [
+                    {
+                        "name": "credentials",
+                        "in": "body",
+                        "description": "JSON data for logging in",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "email": {
+                                    "type": "string"
+                                },
+                                "password": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": ["email", "password"]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Token generated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "token": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid credentials",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/usuario/register": {
+            "post": {
+            "tags": ["Usuario"],
+            "description": "Register a user",
+            "consumes": [
+                "application/json"
+            ],
+            "produces": [
+                "application/json"
+            ],
+            "parameters": [
+                {
+                  "name": "empleado",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "$ref": "#/definitions/Usuario"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Esperando aprobacion"
+                },
+                "404": {
+                  "description": "User already exists"
+                }
+              }
+            }
+        },
+        "/usuario/getToken": {
+            "post": {
+            "tags": ["Usuario"],
+            "description": "Get a token to register",
+            "consumes": [
+                "application/json"
+            ],
+            "produces": [
+                "application/json"
+            ],
+            "parameters": [
+                {
+                  "name": "email",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "email": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Esperando aprobacion"
+                },
+                "404": {
+                  "description": "User not found"
+                }
+              }
+            }
+        },
+        "/usuario/{id}": {
+            "get": {
+                "tags": ["Usuario"],
+                "description": "Get a user by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the user to fetch",
+                    "required": true,
+                    "type": "integer",
+                    "schema": {
+                        "$ref": "#/definitions/Usuario"
+                    }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Employee found"
+                    },
+                    "404": {
+                    "description": "Employee not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": ["Usuario"],
+                "description": "Update a user by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the user to update",
+                    "required": true,
+                    "type": "integer"
+                    },
+                    {
+                        "name": "usuario",
+                        "in": "body",
+                        "description": "Updated user object",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/Usuario"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "User update successful",
+                    "schema": {
+                        "$ref": "#/definitions/Usuario"
+                    }
+                    },
+                    "404": {
+                    "description": "User not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": ["Usuario"],
+                "description": "Partially update a user by ID",
+                "consumes": [
+                  "application/json"
+                ],
+                "produces": [
+                  "application/json"
+                ],
+                "parameters": [
+                  {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "type": "integer",
+                    "description": "ID of the user to update"
+                  },
+                  {
+                    "name": "usuario",
+                    "in": "body",
+                    "description": "Partially updated user object",
+                    "required": true,
+                    "schema": {
+                      "$ref": "#/definitions/Usuario"
+                    }
+                  }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "User partially updated successfully",
+                      "schema": {
+                        "$ref": "#/definitions/Usuario"
+                      }
+                    },
+                    "404": {
+                      "description": "User not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "delete":{
+                "tags": ["Usuario"],
+                "description": "Delete a user by ID",
+                "produces": [
+                "application/json"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "type": "integer",
+                        "description": "ID of the user to delete"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "User deleted successfully"
+                    },
+                    "404": {
+                        "description": "User not found"
+                    }
+                },
+                "security": [
+                    {
+                      "AdminAuth": []
+                    }
+                  ]
+            }
+        },
+        "/usuario/validate/{token}": {
+            "get": {
+                "tags": ["Usuario"],
+                "description": "Validate a token to register a user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "token",
+                    "in": "path",
+                    "description": "Token sended to the boss",
+                    "required": true,
+                    "type": "string"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "User validated successfully"
+                    },
+                    "404": {
+                    "description": "Invalid token or user not found"
+                    },
+                    "400": {
+                    "description": "Token expired"
+                    }
+                }
+            }
+        },
+        "/usuario/recuperar_contrasena": {
+            "post": {
+                "tags": ["Usuario"],
+                "description": "Recover password of the user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "email",
+                    "in": "body",
+                    "description": "User email",
+                    "required": true,
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Token sent successfully"
+                    },
+                    "404": {
+                    "description": "User email not found"
+                    },
+                    "400": {
+                    "description": "Invalid data"
+                    }
+                }
+            }
+        },
+        "/usuario/restablecer_contrasena/{token}": {
+            "post": {
+                "tags": ["Usuario"],
+                "description": "Validate a token to reset password",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "token",
+                    "in": "path",
+                    "description": "Token sended to user email",
+                    "required": true,
+                    "type": "string"
+                    },
+                    {
+                      "name": "New password",
+                      "in": "body",
+                      "description": "New password",
+                      "required": true,
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "nueva_contraseña": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                      }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Password updated successfully"
+                    },
+                    "404": {
+                    "description": "User not found"
+                    },
+                    "400": {
+                    "description": "Token expired or invalid"
+                    }
+                }
+            }
+        },
+        "/usuario/getAllUsers": {
+            "get": {
+                "tags": ["Usuario"],
+                "description": "Get all users",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Users found"
+                    },
+                    "404": {
+                    "description": "No user found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/cargo/crear": {
+            "post": {
+            "tags": ["Cargo"],
+              "description": "Create a rol",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "cargo",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "$ref": "#/definitions/Cargo"
+                  }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Rol created successfully"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/cargo/{id}": {
+            "get": {
+                "tags": ["Cargo"],
+                    "description": "Get a rol by ID",
+                    "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the rol to fetch",
+                    "required": true,
+                    "type": "integer",
+                    "schema": {
+                        "$ref": "#/definitions/Cargo"
+                    }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Rol found"
+                    },
+                    "404": {
+                    "description": "Rol not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": ["Cargo"],
+                "description": "Partially update a rol by ID",
+                "consumes": [
+                  "application/json"
+                ],
+                "produces": [
+                  "application/json"
+                ],
+                "parameters": [
+                  {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "type": "integer",
+                    "description": "ID of the rol to update"
+                  },
+                  {
+                    "name": "cargo",
+                    "in": "body",
+                    "description": "Partially updated rol object",
+                    "required": true,
+                    "schema": {
+                      "$ref": "#/definitions/Cargo"
+                    }
+                  }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Rol partially updated successfully",
+                      "schema": {
+                        "$ref": "#/definitions/Cargo"
+                      }
+                    },
+                    "404": {
+                      "description": "Rol not found"
+                    }
+                },
+                "security": [
+                    {
+                    "BearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": ["Cargo"],
+                "description": "Update a rol by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                      "name": "id",
+                      "in": "path",
+                      "description": "ID of the rol to update",
+                      "required": true,
+                      "type": "integer"
+                    },
+                    {
+                        "name": "cargo",
+                        "in": "body",
+                        "description": "Updated cargo object",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/Cargo"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Rol update successful",
+                      "schema": {
+                        "$ref": "#/definitions/Cargo"
+                      }
+                    },
+                    "404": {
+                      "description": "Rol not found"
+                    }
+                },
+                "security": [
+                    {
+                    "BearerAuth": []
+                    }
+                ]
+            },
+            "delete":{
+                "tags": ["Cargo"],
+                "description": "Delete a rol by ID",
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "type": "integer",
+                        "description": "ID of the rol to delete"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Rol deleted successfully"
+                    },
+                    "404": {
+                        "description": "Rol not found"
+                    }
+                },
+                "security": [
+                    {
+                    "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/cargo/getAllCargos": {
+            "get": {
+                "tags": ["Cargo"],
+                "description": "Get all rols",
+                "produces": [
+                    "application/json"
+                ],
+              "responses": {
+                "200": {
+                  "description": "Rols found"
+                },
+                "400": {
+                    "description": "No rol"
+                  }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/historial/{id}": {
+            "patch": {
+            "tags": ["Historial"],
+              "description": "Edit an historial",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the historial to update",
+                  "required": true,
+                  "type": "integer"
+                },
+                {
+                    "name": "Historial",
+                    "in": "body",
+                    "description": "Dates, salary or calification to update",
+                    "required": true,
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "fecha_ingreso": {
+                              "type": "string"
+                            },
+                            "fecha_egreso": {
+                              "type": "string"
+                            },
+                            "calificacion": {
+                              "type": "integer"
+                            },
+                            "sueldo": {
+                              "type": "number",
+                              "format": "float"
+                            },
+                            "turno": {
+                              "type": "string"
+                            }
+                        }
+                    }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Historial updated successfully"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                },
+                "404": {
+                    "description": "Historial not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            },
+            "delete": {
+            "tags": ["Historial"],
+              "description": "Delete an historial",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the historial to delete",
+                  "required": true,
+                  "type": "integer"
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Historial deleted successfully"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                },
+                "404": {
+                    "description": "Historial not found"
+                    }
+                },
+                "security": [
+                    {
+                    "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/segmento/crear": {
+            "post": {
+            "tags": ["Segmento"],
+            "description": "Create a project segment",
+            "consumes": [
+                "application/json"
+            ],
+            "produces": [
+                "application/json"
+            ],
+            "parameters": [
+                {
+                  "name": "segmento",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "$ref": "#/definitions/Segmento"
+                  }
+                }
+                
+            ],
+            "responses": {
+                "201": {
+                  "description": "Segment created successfully"
+                },
+                "400": {
+                  "description": "The project doesn't exist"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/segmento/{id}": {
+            "patch": {
+            "tags": ["Segmento"],
+            "description": "Update a project segment",
+            "consumes": [
+                "application/json"
+            ],
+            "produces": [
+                "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "in": "path",
+                "description": "id of a segment to update",
+                "required": true,
+                "type":"integer"
+              },
+                {
+                  "name": "segmento",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "$ref": "#/definitions/Segmento"
+                  }
+                }
+                
+            ],
+            "responses": {
+                "201": {
+                  "description": "Segment updated successfully"
+                },
+                "400": {
+                  "description": "The segment doesn't exist"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            },
+            "delete": {
+            "tags": ["Segmento"],
+            "description": "Delete a project segment",
+            "consumes": [
+                "application/json"
+            ],
+            "produces": [
+                "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "in": "path",
+                "description": "id of a segment to delete",
+                "required": true,
+                "type":"integer"
+              }
+            ],
+            "responses": {
+                "201": {
+                  "description": "Segment deleted successfully"
+                },
+                "400": {
+                  "description": "The segment doesn't exist"
+                }
+              },
+              "security": [
+                {
+                "BearerAuth": []
+                }
+            ]
+            }
+        },
+        "/segmento/agregarSegmento/{id}": {
+            "post": {
+            "tags": ["Segmento"],
+            "description": "Add project segment",
+            "consumes": [
+                "application/json"
+            ],
+            "produces": [
+                "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "id",
+                "in": "path",
+                "description": "id of a project",
+                "required": true,
+                "type":"integer"
+              },
+                {
+                  "name": "segmento",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "empleado_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        }
+                      },
+                      "fecha_inicio": {
+                        "type": "string"
+                      },
+                        "fecha_fin": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+                
+            ],
+            "responses": {
+                "201": {
+                  "description": "Segment added successfully"
+                },
+                "400": {
+                  "description": "The project doesn't exist"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/asistencia/crear": {
+            "post": {
+            "tags": ["Asistencia"],
+              "description": "Create an assistance",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "asistencia",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "$ref": "#/definitions/Asistencia"
+                  }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Assistance created successfully"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                }
+              },
+              "security": [
+                {
+                "EmployeeAuth": []
+                }
+            ]
+            }
+          },
+        "/asistencia/{id}": {
+            "get": {
+            "tags": ["Asistencia"],
+              "description": "Get an assistance by ID",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the assistance to fetch",
+                  "required": true,
+                  "type": "integer",
+                  "schema": {
+                    "$ref": "#/definitions/Asistencia"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Assistance found"
+                },
+                "400": {
+                  "description": "Assistance not found"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            },
+            "delete":{
+                "tags": ["Asistencia"],
+                "description": "Delete an assistance by ID",
+                "produces": [
+                "application/json"
+                ],
+                "parameters": [
+                {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "type": "integer",
+                    "description": "ID of the assistance to delete"
+                }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Assistance deleted successfully"
+                    },
+                    "404": {
+                        "description": "Assistance not found"
+                    }
+                },
+                "security": [
+                    {
+                    "BearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/asistencia/getAsistenciasByEmpleadoId/{id}": {
+            "get": {
+            "tags": ["Asistencia"],
+              "description": "Get assistances by Employee ID",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the employee to fetch",
+                  "required": true,
+                  "type": "integer",
+                  "schema": {
+                    "$ref": "#/definitions/Asistencia"
+                  }
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Assistances found"
+                },
+                "400": {
+                  "description": "Assistance not found"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/asistencia/getAsistenciasByProyectoId/{id}": {
+            "get": {
+            "tags": ["Asistencia"],
+              "description": "Get assistances by Project ID",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the Project to fetch",
+                  "required": true,
+                  "type": "integer"
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Assistances found"
+                },
+                "400": {
+                  "description": "Assistance not found"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+              ]
+            }
+        },
+        "/asistencia/getProjectsToCheck": {
+            "get": {
+            "tags": ["Asistencia"],
+              "description": "Get projects to check by Employee ID",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "responses": {
+                "200": {
+                  "description": "Projects found"
+                },
+                "400": {
+                  "description": "Projects not found"
+                }
+              },
+              "security": [
+                {
+                "EmployeeAuth": []
+                }
+              ]
+            }
+        },
+        "/asistencia/getAsistenciasByProyectoIdAndEmpleadoId": {
+            "post": {
+            "tags": ["Asistencia"],
+              "description": "Get an assistance",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "asistencia",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "type": "object",
+                        "properties": {
+                          "empleado_id": {
+                            "type": "integer"
+                          },
+                          "proyecto_id": {
+                            "type": "integer"
+                            }
+                        }
+                  }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Assistance found"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                }
+              },
+              "security": [
+                {
+                "AdminAuth": []
+                }
+            ]
+            }
+        },
+        "/empleado_exento/crear/{id}": {
+            "post": {
+            "tags": ["EmpleadoExento"],
+              "description": "Add employees to list Exent-Employees",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "id",
+                  "in": "path",
+                  "description": "ID of the project to add employees to",
+                  "required": true,
+                  "type": "integer"
+                },
+                {
+                    "name": "empleado_ids",
+                    "in": "body",
+                    "description": "ID of the employees to add",
+                    "required": true,
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "empleado_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer"
+                              }
+                            }
+                        }
+                    }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Employees added successfully"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                },
+                "404": {
+                    "description": "Project not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/empleado_exento/eliminar": {
+            "delete": {
+            "tags": ["EmpleadoExento"],
+              "description": "Delete an employee of the list Exent-Employees",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                    "name": "empleado_exento",
+                    "in": "body",
+                    "description": "crete an exent employee",
+                    "required": true,
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "empleado_id": {
+                          "type": "integer"
+                        },
+                        "proyecto_id":{
+                          "type": "integer"
+                        }
+                      }
+                    }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Employee deleted successfully"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                },
+                "404": {
+                    "description": "Project not found"
+                    }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },
+        "/asistencia/crearTablet": {
+            "post": {
+            "tags": ["Asistencia"],
+              "description": "Create an assistance in the Tablet",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "parameters": [
+                {
+                  "name": "asistencia",
+                  "in": "body",
+                  "description": "JSON data for the api",
+                  "required": true,
+                  "schema": {
+                    "$ref": "#/definitions/Asistencia"
+                  }
+                }
+              ],
+              "responses": {
+                "201": {
+                  "description": "Assistance created successfully"
+                },
+                "400": {
+                  "description": "Invalid request data"
+                }
+              },
+              "security": [
+                {
+                "EmployeeAuth": []
+                }
+            ]
+            }
+          },
+        "/empleado_exento/getEmpleadosExentos": {
+            "get": {
+            "tags": ["EmpleadoExento"],
+              "description": "Get the list of Exent-Employees",
+              "consumes": [
+                "application/json"
+              ],
+              "produces": [
+                "application/json"
+              ],
+              "responses": {
+                "201": {
+                  "description": "Employees found successfully"
+                },
+                "400": {
+                  "description": "No employees found"
+                }
+                },
+                "security": [
+                    {
+                    "AdminAuth": []
+                    }
+                ]
+            }
+        },      
+        "/encargados/perfil": {
+            "put": {
+                "tags": ["EncargadoProyecto"],
+                "description": "Update a encargado",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "name": "encargado",
+                        "in": "body",
+                        "description": "Updated encargado object",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                },
+                                "telefono": {
+                                    "type": "string"
+                                },
+                                "password": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Encargado update successful"
+                    },
+                    "404": {
+                    "description": "Encargado not found"
+                    }
+                },
+                "security": [
+                    {
+                    "EncargadoAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": ["EncargadoProyecto"],
+                "description": "Partially update a encargado by ID",
+                "consumes": [
+                  "application/json"
+                ],
+                "produces": [
+                  "application/json"
+                ],
+                "parameters": [
+                  {
+                    "name": "encargado",
+                    "in": "body",
+                    "description": "Partially updated encargado object",
+                    "required": true,
+                    "schema": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                },
+                                "telefono": {
+                                    "type": "string"
+                                },
+                                "password": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                  }
+                ],
+                "responses": {
+                    "200": {
+                      "description": "Encargado partially updated successfully"
+                    },
+                    "404": {
+                      "description": "Encargado not found"
+                    }
+                },
+                "security": [
+                    {
+                    "EncargadoAuth": []
+                    }
+                ]
+            }
+        },
+        "/encargados/proyectos/actuales": {
+            "get": {
+                "tags": ["EncargadoProyecto"],
+                "description": "Get current projects of the encargado",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Projects found"
+                    },
+                    "404": {
+                    "description": "Encargado not found"
+                    }
+                },
+                "security": [
+                    {
+                    "EncargadoAuth": []
+                    }
+                ]
+            }
+        },
+        "/encargados/proyectos/historico": {
+            "get": {
+                "tags": ["EncargadoProyecto"],
+                "description": "Get historical projects of the encargado",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                    "description": "Projects found"
+                    },
+                    "404": {
+                    "description": "Encargado not found"
+                    }
+                },
+                "security": [
+                    {
+                    "EncargadoAuth": []
+                    }
+                ]
+            }
+        },
+        "/encargados/setCalification": {
+          "post": {
+          "tags": ["EncargadoProyecto"],
+            "description": "Set calification of a project",
+            "consumes": [
+              "application/json"
+            ],
+            "produces": [
+              "application/json"
+            ],
+            "parameters": [
+              {
+                "name": "empleado",
+                "in": "body",
+                "description": "JSON data for the api",
+                "required": true,
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleado_id": {
+                      "type": "integer"
+                    },
+                    "proyecto_id": {
+                      "type": "integer"
+                    },
+                    "calificacion": {
+                      "type": "number",
+                      "format": "float"
+                    },
+                    "cargo_id": {
+                      "type": "integer",
+                      "description": "Opcional. Acota la calificación a una sola plaza cuando el empleado tiene varias asignaciones en el proyecto. Si se omite, aplica a todas."
+                    },
+                    "turno": {
+                      "type": "string",
+                      "description": "Opcional, se usa junto con cargo_id. Si se omite, aplica a todos los turnos.",
+                      "enum": ["matutino", "vespertino", "nocturno"]
+                    }
+                  }
+                }
+              }
+            ],
+            "responses": {
+              "201": {
+                "description": "Calification set successfully"
+              },
+              "400": {
+                "description": "Invalid request data"
+              }
+            },
+            "security": [
+              {
+              "EncargadoAuth": []
+              }
+          ]
+          }
+        },
+        "/encargados/getProyecto/{id}": {
+            "get": {
+                "tags": ["EncargadoProyecto"],
+                "description": "Get a project by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                    "name": "id",
+                    "in": "path",
+                    "description": "ID of the project to fetch",
+                    "required": true,
+                    "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Project found",
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "empleados": {
+                                    "type": "array",
+                                    "description": "Personas con historial en el proyecto. Quien ocupa varias plazas aparece una sola vez; sus cargos y turnos vienen en proyectos_actuales.",
+                                    "items": {
+                                        "$ref": "#/definitions/EmpleadoRespuesta"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Project not found"
+                    },
+                    "400": {
+                        "description": "Ningún empleado en este proyecto"
+                    }
+                },
+                "security": [
+                    {
+                    "EncargadoAuth": []
+                    }
+                ]
+            }
+        }
+    }
+}
